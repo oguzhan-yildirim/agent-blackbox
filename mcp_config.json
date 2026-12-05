@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "blackbox": {
+      "command": "bash",
+      "args": [
+        "${PLUGIN_ROOT}/bin/agent-blackbox",
+        "--data-dir=${PLUGIN_DATA}"
+      ]
+    }
+  }
+}

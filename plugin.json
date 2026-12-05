@@ -1,0 +1,18 @@
+{
+  "name": "agent-blackbox",
+  "displayName": "Agent Blackbox",
+  "version": "1.0.0",
+  "description": "Flight recorder for AI coding agents — discover local Antigravity, Claude Code, and Codex sessions, automatically redact secrets and PII, inspect timelines, and export standalone shareable HTML replays.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open Agent Blackbox and show my latest Antigravity, Claude Code, and Codex sessions",
+    "Inspect my most recent coding session timeline and check how many secrets were redacted",
+    "Export my latest Antigravity session as a redacted standalone HTML flight replay"
+  ],
+  "author": {
+    "name": "Oğuzhan Yıldırım",
+    "url": "https://github.com/oguzhan-yildirim"
+  },
+  "homepage": "https://github.com/oguzhan-yildirim/agent-blackbox",
+  "repository": "https://github.com/oguzhan-yildirim/agent-blackbox.git"
+}

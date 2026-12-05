@@ -1,0 +1,79 @@
+{
+  "name": "agent-blackbox",
+  "version": "1.0.0",
+  "description": "Flight recorder for AI coding agents — auto-discover Antigravity, Claude Code, and Codex sessions, scrub secrets & PII automatically, inspect interactive timelines, and export standalone shareable HTML replays.",
+  "type": "module",
+  "license": "MIT",
+  "author": {
+    "name": "Oğuzhan Yıldırım",
+    "url": "https://github.com/oguzhan-yildirim"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/oguzhan-yildirim/agent-blackbox.git"
+  },
+  "homepage": "https://github.com/oguzhan-yildirim/agent-blackbox#readme",
+  "bugs": {
+    "url": "https://github.com/oguzhan-yildirim/agent-blackbox/issues"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "mcp-app",
+    "antigravity",
+    "antigravity-plugin",
+    "claude-code",
+    "codex",
+    "ai-agents",
+    "session-replay",
+    "transcript-viewer",
+    "flight-recorder",
+    "secret-redaction",
+    "html-export"
+  ],
+  "bin": {
+    "agent-blackbox": "./dist/server.js"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "assets",
+    "skills",
+    "plugin.json",
+    "mcp_config.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build:ui": "vite build",
+    "build:server": "node scripts/build-server.mjs",
+    "build": "npm run build:ui && npm run build:server",
+    "prepare": "npm run build",
+    "dev:ui": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "install:antigravity": "node scripts/install-antigravity.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.0",
+    "esbuild": "^0.25.4",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vite-plugin-singlefile": "^2.2.0",
+    "vitest": "^3.1.3"
+  }
+}
