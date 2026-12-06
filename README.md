@@ -34,7 +34,8 @@ AI coding agents leave behind rich JSONL flight logs full of prompts, tool invoc
   - JWTs (`eyJ...`), `Bearer ...`, `Authorization:` headers, `x-codeium-csrf-token`, `x-api-key`
   - Email addresses → `[REDACTED_EMAIL]`
   - Local home paths (`/Users/<name>/...`, `/home/<name>/...`, `C:\Users\<name>\...`) → `~/...`
-- **Standalone Zero-Dependency HTML Flight Replays** — Export any session to a single offline `.html` file (`<slug>-replay.html`) ready to attach to a PR, drop in Slack, or host on GitHub Pages. Includes dark/light toggle, session KPIs, clickable files-touched filters, search bar, collapsible tool inputs/outputs, Redaction Shield badge, and strict XSS escaping.
+- **Standalone Zero-Dependency HTML Flight Replays** — Export any full session or a **focused PR excerpt** (selected steps / ranges like `--steps=12-20`) to a single offline `.html` file ready to attach to a PR, drop in Slack, or host on GitHub Pages. Includes dark/light toggle, session KPIs, clickable files-touched filters, search bar, collapsible tool inputs/outputs, Redaction Shield badge, and strict XSS escaping.
+- **Export Selected Steps for PR Reviews (`v1.1`)** — Checkboxes + `Shift+click` range selection on the timeline, a 1-click **"Around Errors (±2)"** selector to grab just the failing calls and surrounding context, plus `--steps=12-20,25` in the CLI and MCP tool so unrelated tool output stays out of your PR attachment.
 - **Interactive Antigravity MCP App** — Native side pane (`+` menu) and full-page sidebar dashboard with automatic light/dark host theming, live session filtering, timeline inspection, and 1-click HTML export.
 
 ---
@@ -95,6 +96,10 @@ node dist/server.js inspect <session-id-or-path>
 
 # Export a standalone, zero-dependency, redacted HTML flight replay
 node dist/server.js export <session-id-or-path> --out=./pr-flight-replay.html
+
+# Export only a focused step range around a failure for a clean PR attachment
+node dist/server.js export <session-id-or-path> --steps=12-20 --out=./pr-excerpt.html
+node dist/server.js export <session-id-or-path> --steps=3,12-18,24 --out=./pr-excerpt.html
 ```
 
 ---
@@ -123,7 +128,7 @@ flowchart LR
 | `open_agent_blackbox` | Model + UI | Opens the interactive Agent Blackbox Flight Recorder UI (`aux_pane` and `global` sidebar entrypoints; works with `{}`). |
 | `list_agent_sessions` | Model | Auto-discovers local sessions across Antigravity, Claude Code, and Codex with redacted metadata & KPIs. |
 | `inspect_agent_session` | Model | Parses a session by ID, unique prefix, or `.jsonl` path into a redacted timeline with exact per-category redaction counts. |
-| `export_session_replay` | Model | Exports a standalone, zero-dependency, XSS-safe interactive HTML flight replay to disk. |
+| `export_session_replay` | Model | Exports a full session or focused step-range PR excerpt (`steps`, `selectedSteps`, `fromStep`/`toStep`) as a standalone, zero-dependency, XSS-safe interactive HTML flight replay. |
 | `app_list_sessions` | App-only | Internal UI tool for fast filtering and refreshing. |
 | `app_inspect_session` | App-only | Internal UI tool for loading full session timelines. |
 | `app_export_replay` | App-only | Internal UI tool for 1-click HTML export from the dashboard. |

@@ -1004,6 +1004,74 @@ body {
   gap: 5px;
 }
 
+/* PR Excerpt Step Selection Bar */
+.abx-selection-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--abx-bg-elev);
+  border: 1px solid var(--abx-border);
+  font-size: 12px;
+}
+
+.abx-selection-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--abx-text-secondary);
+}
+
+.abx-selection-icon {
+  color: var(--abx-accent);
+  flex-shrink: 0;
+}
+
+.abx-selection-summary {
+  color: var(--abx-text);
+  font-family: var(--abx-mono);
+  font-size: 11.5px;
+}
+
+.abx-selection-hint {
+  color: var(--abx-text-muted);
+  font-size: 11.5px;
+}
+
+.abx-selection-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.abx-step-select {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  margin-right: 2px;
+}
+
+.abx-step-select input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--abx-accent);
+  cursor: pointer;
+  margin: 0;
+}
+
+.abx-step.is-selected .abx-step-card {
+  border-color: var(--abx-accent);
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.35);
+}
+
+.abx-step.is-selected .abx-step-head {
+  background: var(--abx-accent-soft);
+}
+
 /* Misc */
 .abx-empty-card {
   text-align: center;

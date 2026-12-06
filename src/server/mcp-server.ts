@@ -113,12 +113,17 @@ function formatInspectedMarkdown(inspected: InspectedSession): string {
 }
 
 function formatExportMarkdown(res: ExportReplayResult): string {
+  const stepsLine =
+    res.stepSelectionLabel && res.totalSessionSteps
+      ? `- **Steps Exported:** ${res.stepCount} of ${res.totalSessionSteps} (${res.stepSelectionLabel} — PR excerpt)`
+      : `- **Steps Exported:** ${res.stepCount}`;
+
   return [
     `### Standalone HTML Flight Replay Exported`,
     `- **Title:** ${res.title}`,
     `- **Agent:** ${res.agent} (\`${res.sessionId}\`)`,
     `- **Saved to:** \`${res.outputPath}\` (${formatBytes(res.sizeBytes)})`,
-    `- **Steps Exported:** ${res.stepCount}`,
+    stepsLine,
     `- **Redaction Shield:** ${res.redactions.total} item(s) scrubbed (${res.redactions.apiKeys} API keys, ${res.redactions.tokens} tokens, ${res.redactions.emails} emails, ${res.redactions.paths} home paths)`,
   ].join("\n");
 }
@@ -142,7 +147,7 @@ export function createAgentBlackboxServer(options: CreateServerOptions): {
   const server = new McpServer(
     {
       name: "agent-blackbox",
-      version: "1.0.0",
+      version: "1.1.0",
     },
     {
       capabilities: {
@@ -333,6 +338,26 @@ export function createAgentBlackboxServer(options: CreateServerOptions): {
           .optional()
           .describe("Optional output .html path (defaults to <dataDir>/replays/<slug>-replay.html)"),
         title: z.string().optional().describe("Optional custom title for the exported HTML replay"),
+        steps: z
+          .string()
+          .optional()
+          .describe("Optional step range spec to export only a focused PR excerpt (e.g. '12-20' or '3,12-18,24')"),
+        selectedSteps: z
+          .array(z.number().int().min(1))
+          .optional()
+          .describe("Optional explicit list of 1-based step numbers to include in the HTML replay"),
+        fromStep: z
+          .number()
+          .int()
+          .min(1)
+          .optional()
+          .describe("Optional 1-based start step index for a range excerpt"),
+        toStep: z
+          .number()
+          .int()
+          .min(1)
+          .optional()
+          .describe("Optional 1-based end step index for a range excerpt"),
         includeSystem: z.boolean().optional().describe("Include system/checkpoint events (default false)"),
       },
     },
@@ -343,6 +368,10 @@ export function createAgentBlackboxServer(options: CreateServerOptions): {
           dataDir: options.dataDir,
           outputPath: args.outputPath,
           title: args.title,
+          steps: args.steps,
+          selectedSteps: args.selectedSteps,
+          fromStep: args.fromStep,
+          toStep: args.toStep,
           includeSystem: args.includeSystem ?? false,
         });
         return {
@@ -429,6 +458,10 @@ export function createAgentBlackboxServer(options: CreateServerOptions): {
         sessionIdOrPath: z.string().min(1),
         outputPath: z.string().optional(),
         title: z.string().optional(),
+        steps: z.string().optional(),
+        selectedSteps: z.array(z.number().int().min(1)).optional(),
+        fromStep: z.number().int().min(1).optional(),
+        toStep: z.number().int().min(1).optional(),
         includeSystem: z.boolean().optional(),
       },
       _meta: APP_ONLY_META,
@@ -440,6 +473,10 @@ export function createAgentBlackboxServer(options: CreateServerOptions): {
           dataDir: options.dataDir,
           outputPath: args.outputPath,
           title: args.title,
+          steps: args.steps,
+          selectedSteps: args.selectedSteps,
+          fromStep: args.fromStep,
+          toStep: args.toStep,
           includeSystem: args.includeSystem ?? false,
         });
         return {

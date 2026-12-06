@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertOctagon,
   ArrowLeft,
   Bot,
   Check,
   CheckCircle2,
+  CheckSquare,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -15,10 +16,12 @@ import {
   FolderOpen,
   Layers,
   Loader2,
+  Scissors,
   Search,
   Terminal,
   User,
   Wrench,
+  X,
 } from "lucide-react";
 import type {
   AgentKind,
@@ -36,7 +39,7 @@ interface TimelineViewerProps {
   includeSystem: boolean;
   canOpenFile: boolean;
   onBack: () => void;
-  onExport: (customPath?: string) => void;
+  onExport: (opts?: { outputPath?: string; selectedSteps?: number[] }) => void;
   onToggleSystem: (next: boolean) => void;
   onOpenExportedFile?: (filePath: string) => void;
 }
@@ -83,6 +86,27 @@ function agentLabel(agent: AgentKind): string {
   }
 }
 
+function formatSelectedLabel(stepNumbers: number[]): string {
+  const sorted = Array.from(new Set(stepNumbers)).sort((a, b) => a - b);
+  if (sorted.length === 0) return "";
+  if (sorted.length === 1) return `Step #${sorted[0]}`;
+  const ranges: string[] = [];
+  let start = sorted[0];
+  let prev = sorted[0];
+  for (let i = 1; i < sorted.length; i++) {
+    const curr = sorted[i];
+    if (curr === prev + 1) {
+      prev = curr;
+    } else {
+      ranges.push(start === prev ? `${start}` : `${start}–${prev}`);
+      start = curr;
+      prev = curr;
+    }
+  }
+  ranges.push(start === prev ? `${start}` : `${start}–${prev}`);
+  return `Steps ${ranges.join(", ")}`;
+}
+
 const StepIcon: React.FC<{ step: TimelineStep }> = ({ step }) => {
   if (step.isError || step.kind === "error") return <AlertOctagon size={13} />;
   if (step.kind === "user") return <User size={13} />;
@@ -111,8 +135,26 @@ export const TimelineViewer: React.FC<TimelineViewerProps> = ({
   const [showCustomPath, setShowCustomPath] = useState(false);
   const [customOutputPath, setCustomOutputPath] = useState("");
   const [copiedPath, setCopiedPath] = useState(false);
+  const [selectedStepSet, setSelectedStepSet] = useState<Set<number>>(() => new Set());
+  const [lastAnchorStep, setLastAnchorStep] = useState<number | null>(null);
 
   const { summary, steps, redactions } = session;
+
+  // Reset step selection when switching to a different session
+  useEffect(() => {
+    setSelectedStepSet(new Set());
+    setLastAnchorStep(null);
+  }, [summary.id]);
+
+  const selectedStepsSorted = useMemo(
+    () => Array.from(selectedStepSet).sort((a, b) => a - b),
+    [selectedStepSet]
+  );
+
+  const selectedLabel = useMemo(
+    () => formatSelectedLabel(selectedStepsSorted),
+    [selectedStepsSorted]
+  );
 
   const counts = useMemo(() => {
     let user = 0;
@@ -169,6 +211,64 @@ export const TimelineViewer: React.FC<TimelineViewerProps> = ({
     setExpandedBlocks({});
   };
 
+  const handleToggleStep = (stepIndex: number, shiftKey: boolean) => {
+    setSelectedStepSet((prev) => {
+      const next = new Set(prev);
+      if (shiftKey && lastAnchorStep !== null) {
+        const visibleIds = visibleSteps.map((s) => s.index);
+        const a = visibleIds.indexOf(lastAnchorStep);
+        const b = visibleIds.indexOf(stepIndex);
+        if (a !== -1 && b !== -1) {
+          const [lo, hi] = a < b ? [a, b] : [b, a];
+          for (let i = lo; i <= hi; i++) {
+            next.add(visibleIds[i]);
+          }
+          return next;
+        }
+      }
+      if (next.has(stepIndex)) {
+        next.delete(stepIndex);
+      } else {
+        next.add(stepIndex);
+      }
+      return next;
+    });
+    setLastAnchorStep(stepIndex);
+  };
+
+  const handleSelectAroundErrors = (radius = 2) => {
+    const next = new Set<number>();
+    for (let i = 0; i < steps.length; i++) {
+      if (steps[i].isError || steps[i].kind === "error") {
+        const lo = Math.max(0, i - radius);
+        const hi = Math.min(steps.length - 1, i + radius);
+        for (let j = lo; j <= hi; j++) {
+          next.add(steps[j].index);
+        }
+      }
+    }
+    setSelectedStepSet(next);
+    setLastAnchorStep(null);
+  };
+
+  const handleSelectVisible = () => {
+    setSelectedStepSet(new Set(visibleSteps.map((s) => s.index)));
+    setLastAnchorStep(null);
+  };
+
+  const handleClearSelection = () => {
+    setSelectedStepSet(new Set());
+    setLastAnchorStep(null);
+  };
+
+  const triggerExport = (onlySelected: boolean) => {
+    const outputPath = showCustomPath ? customOutputPath.trim() || undefined : undefined;
+    onExport({
+      outputPath,
+      selectedSteps: onlySelected && selectedStepsSorted.length > 0 ? selectedStepsSorted : undefined,
+    });
+  };
+
   const handleCopyPath = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -197,19 +297,48 @@ export const TimelineViewer: React.FC<TimelineViewerProps> = ({
             <FolderOpen size={13} />
             Custom Path
           </button>
-          <button
-            type="button"
-            className="abx-btn abx-btn-primary"
-            disabled={exporting}
-            onClick={() => onExport(showCustomPath ? customOutputPath.trim() || undefined : undefined)}
-          >
-            {exporting ? (
-              <Loader2 size={13} className="abx-spin" />
-            ) : (
-              <Download size={13} />
-            )}
-            Export Shareable HTML Replay
-          </button>
+          {selectedStepsSorted.length > 0 ? (
+            <>
+              <button
+                type="button"
+                className="abx-btn abx-btn-secondary"
+                disabled={exporting}
+                onClick={() => triggerExport(false)}
+                title="Export all steps in this session"
+              >
+                <Download size={13} />
+                Export Full
+              </button>
+              <button
+                type="button"
+                className="abx-btn abx-btn-primary"
+                disabled={exporting}
+                onClick={() => triggerExport(true)}
+                title={`Export focused PR excerpt (${selectedLabel})`}
+              >
+                {exporting ? (
+                  <Loader2 size={13} className="abx-spin" />
+                ) : (
+                  <Scissors size={13} />
+                )}
+                Export Selected Steps ({selectedStepsSorted.length})
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="abx-btn abx-btn-primary"
+              disabled={exporting}
+              onClick={() => triggerExport(false)}
+            >
+              {exporting ? (
+                <Loader2 size={13} className="abx-spin" />
+              ) : (
+                <Download size={13} />
+              )}
+              Export Shareable HTML Replay
+            </button>
+          )}
         </div>
       </div>
 
@@ -226,9 +355,11 @@ export const TimelineViewer: React.FC<TimelineViewerProps> = ({
             type="button"
             className="abx-btn abx-btn-primary"
             disabled={exporting}
-            onClick={() => onExport(customOutputPath.trim() || undefined)}
+            onClick={() => triggerExport(selectedStepsSorted.length > 0)}
           >
-            Save HTML
+            {selectedStepsSorted.length > 0
+              ? `Save Selected (${selectedStepsSorted.length})`
+              : "Save HTML"}
           </button>
         </div>
       )}
@@ -238,8 +369,11 @@ export const TimelineViewer: React.FC<TimelineViewerProps> = ({
           <div className="abx-export-success-head">
             <CheckCircle2 size={16} />
             <span>
-              Standalone HTML replay saved ({formatBytes(exportResult.sizeBytes)},{" "}
-              {exportResult.stepCount} steps, {exportResult.redactions.total} secrets &amp; paths redacted)
+              {exportResult.stepSelectionLabel && exportResult.totalSessionSteps
+                ? `Focused PR excerpt saved (${exportResult.stepSelectionLabel} · ${exportResult.stepCount} of ${exportResult.totalSessionSteps} steps, `
+                : `Standalone HTML replay saved (${exportResult.stepCount} steps, `}
+              {formatBytes(exportResult.sizeBytes)},{" "}
+              {exportResult.redactions.total} secrets &amp; paths redacted)
             </span>
           </div>
           <div className="abx-export-path-row">
@@ -400,6 +534,53 @@ export const TimelineViewer: React.FC<TimelineViewerProps> = ({
         </div>
       </div>
 
+      <div className="abx-selection-bar" aria-label="PR excerpt step selection">
+        <div className="abx-selection-left">
+          <Scissors size={13} className="abx-selection-icon" />
+          {selectedStepsSorted.length > 0 ? (
+            <span className="abx-selection-summary">
+              <strong>{selectedStepsSorted.length}</strong> selected ({selectedLabel})
+            </span>
+          ) : (
+            <span className="abx-selection-hint">
+              Select steps for a focused PR replay (Shift+click for a range)
+            </span>
+          )}
+        </div>
+        <div className="abx-selection-actions">
+          {counts.error > 0 && (
+            <button
+              type="button"
+              className="abx-btn abx-btn-ghost abx-btn-xs"
+              onClick={() => handleSelectAroundErrors(2)}
+              title="Select every error step plus 2 surrounding calls before and after"
+            >
+              <AlertOctagon size={12} />
+              Around Errors (&plusmn;2)
+            </button>
+          )}
+          <button
+            type="button"
+            className="abx-btn abx-btn-ghost abx-btn-xs"
+            onClick={handleSelectVisible}
+            disabled={visibleSteps.length === 0}
+          >
+            <CheckSquare size={12} />
+            Select Visible ({visibleSteps.length})
+          </button>
+          {selectedStepsSorted.length > 0 && (
+            <button
+              type="button"
+              className="abx-btn abx-btn-ghost abx-btn-xs"
+              onClick={handleClearSelection}
+            >
+              <X size={12} />
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
+
       {loading && (
         <div className="abx-inline-loading">
           <Loader2 size={14} className="abx-spin" /> Refreshing flight log…
@@ -426,9 +607,13 @@ export const TimelineViewer: React.FC<TimelineViewerProps> = ({
             const inputOpen = isBlockOpen(inputKey, false);
             const outputOpen = isBlockOpen(outputKey, Boolean(step.isError));
             const thinkOpen = isBlockOpen(thinkKey, false);
+            const isSelected = selectedStepSet.has(step.index);
 
             return (
-              <article key={step.index} className={`abx-step kind-${visualKind}`}>
+              <article
+                key={step.index}
+                className={`abx-step kind-${visualKind}${isSelected ? " is-selected" : ""}`}
+              >
                 <div className="abx-step-rail" aria-hidden="true">
                   <span className={`abx-rail-dot dot-${visualKind}`} />
                   <span className="abx-rail-line" />
@@ -437,6 +622,21 @@ export const TimelineViewer: React.FC<TimelineViewerProps> = ({
                 <div className="abx-step-card">
                   <header className="abx-step-head">
                     <div className="abx-step-head-left">
+                      <label
+                        className="abx-step-select"
+                        title="Select step for PR excerpt (Shift+click for range)"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handleToggleStep(step.index, e.shiftKey);
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => {}}
+                          aria-label={`Select step #${step.index}`}
+                        />
+                      </label>
                       <span className="abx-step-idx">
                         #{String(step.index).padStart(2, "0")}
                       </span>

@@ -91,7 +91,7 @@ export const AppView: React.FC = () => {
   }, []);
 
   const { app, isConnected, error: connectError } = useApp({
-    appInfo: { name: "Agent Blackbox", version: "1.0.0" },
+    appInfo: { name: "Agent Blackbox", version: "1.1.0" },
     capabilities: {},
     onAppCreated: (createdApp) => {
       createdApp.ontoolinput = (params) => {
@@ -200,19 +200,27 @@ export const AppView: React.FC = () => {
   );
 
   const handleExport = useCallback(
-    async (sessionIdOrPath: string, trackId: string, outputPath?: string) => {
+    async (
+      sessionIdOrPath: string,
+      trackId: string,
+      opts?: { outputPath?: string; selectedSteps?: number[] }
+    ) => {
       if (!app) return;
       setExportingId(trackId);
       setBannerError(null);
       try {
         const result = await callTool<ExportReplayResult>("app_export_replay", {
           sessionIdOrPath,
-          outputPath,
+          outputPath: opts?.outputPath,
+          selectedSteps: opts?.selectedSteps,
           includeSystem,
         });
         setExportResult(result);
+        const excerptNote = result.stepSelectionLabel
+          ? `${result.stepSelectionLabel} · `
+          : "";
         showToast(
-          `Saved HTML replay (${result.redactions.total} secrets/paths redacted) → ${result.displayPath}`
+          `Saved HTML replay (${excerptNote}${result.redactions.total} secrets/paths redacted) → ${result.displayPath}`
         );
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -371,11 +379,11 @@ export const AppView: React.FC = () => {
           includeSystem={includeSystem}
           canOpenFile={Boolean(app)}
           onBack={() => setSelectedSession(null)}
-          onExport={(customOut) =>
+          onExport={(exportOpts) =>
             void handleExport(
               selectedSession.summary.filePath || selectedSession.summary.id,
               selectedSession.summary.id,
-              customOut
+              exportOpts
             )
           }
           onToggleSystem={handleToggleSystem}

@@ -69,6 +69,9 @@ export interface ExportReplayResult {
   displayPath: string;
   sizeBytes: number;
   stepCount: number;
+  totalSessionSteps?: number;
+  selectedSteps?: number[];
+  stepSelectionLabel?: string;
   redactions: RedactionCounts;
   exportedAt: string;
 }

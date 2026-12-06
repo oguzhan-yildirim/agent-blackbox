@@ -57,18 +57,21 @@ function parseCliFlags(argv: string[]): {
 function printHelp(): void {
   console.log(
     `
-agent-blackbox v1.0.0 — Flight recorder & redacted HTML replay exporter for AI coding agents
+agent-blackbox v1.1.0 — Flight recorder & redacted HTML replay exporter for AI coding agents
 
 Usage:
   agent-blackbox                                        Start MCP stdio server (default)
   agent-blackbox list [--agent=all|antigravity|claude|codex] [--query=...] [--limit=20]
   agent-blackbox inspect <id-or-path> [--limit=40] [--system] [--json]
-  agent-blackbox export <id-or-path> [--out=file.html] [--title="..."] [--system]
+  agent-blackbox export <id-or-path> [--steps=12-20,25] [--out=file.html] [--title="..."] [--system]
 
 Options:
   --data-dir=<path>    Persistent data directory for saved replays (default: ~/.agent-blackbox)
   --app-html=<path>    Custom path to built MCP App HTML
   --agent=<kind>       Filter sessions: all, antigravity, claude, codex
+  --steps=<spec>       Export only selected step range(s), e.g. '12-20' or '3,12-18,24'
+  --from=<n>           Start 1-based step index for range export
+  --to=<n>             End 1-based step index for range export
   --out=<file.html>    Output HTML file path for 'export'
   --json               Print structured JSON output
   -h, --help           Show help
@@ -170,12 +173,24 @@ async function runCli(
       }
       const outputPath = typeof flags.out === "string" ? flags.out : undefined;
       const title = typeof flags.title === "string" ? flags.title : undefined;
+      const stepsSpec = typeof flags.steps === "string" ? flags.steps : undefined;
+      const fromStep =
+        typeof flags.from === "string" && !Number.isNaN(Number(flags.from))
+          ? Number(flags.from)
+          : undefined;
+      const toStep =
+        typeof flags.to === "string" && !Number.isNaN(Number(flags.to))
+          ? Number(flags.to)
+          : undefined;
       const includeSystem = Boolean(flags.system);
 
       const result = exportSessionReplay(target, {
         dataDir,
         outputPath,
         title,
+        steps: stepsSpec,
+        fromStep,
+        toStep,
         includeSystem,
       });
 
@@ -188,7 +203,13 @@ async function runCli(
       console.log(`  Title:     ${result.title}`);
       console.log(`  Agent:     ${result.agent} (${result.sessionId})`);
       console.log(`  File:      ${result.outputPath} (${formatBytes(result.sizeBytes)})`);
-      console.log(`  Steps:     ${result.stepCount}`);
+      console.log(
+        `  Steps:     ${
+          result.stepSelectionLabel && result.totalSessionSteps
+            ? `${result.stepCount} of ${result.totalSessionSteps} (${result.stepSelectionLabel})`
+            : result.stepCount
+        }`
+      );
       console.log(
         `  Redacted:  ${result.redactions.total} total (${result.redactions.apiKeys} API keys, ${result.redactions.tokens} tokens, ${result.redactions.emails} emails, ${result.redactions.paths} home paths)\n`
       );
@@ -210,7 +231,7 @@ async function main(): Promise<void> {
     return;
   }
   if (flags.version) {
-    console.log("1.0.0");
+    console.log("1.1.0");
     return;
   }
 

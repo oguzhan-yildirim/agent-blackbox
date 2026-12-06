@@ -2,7 +2,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { exportSessionReplay, escapeHtml } from "../src/server/exporter.js";
+import {
+  exportSessionReplay,
+  escapeHtml,
+  formatStepSelectionLabel,
+  parseStepSelection,
+} from "../src/server/exporter.js";
 
 const tempDirs: string[] = [];
 
@@ -87,5 +92,81 @@ describe("Standalone Interactive HTML Flight Replay Exporter", () => {
     expect(html).toContain("&lt;script&gt;alert(&quot;pwn&quot;)&lt;/script&gt;");
     expect(html).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
     expect(html).toContain("&lt;/script&gt;&lt;svg onload=alert(2)&gt;");
+  });
+
+  it("parses and formats step range selections cleanly", () => {
+    expect(parseStepSelection("12-15")).toEqual([12, 13, 14, 15]);
+    expect(parseStepSelection("3, 12-14, 20")).toEqual([3, 12, 13, 14, 20]);
+    expect(parseStepSelection("15-12")).toEqual([12, 13, 14, 15]);
+    expect(parseStepSelection("-3", 10)).toEqual([1, 2, 3]);
+    expect(parseStepSelection("8-", 10)).toEqual([8, 9, 10]);
+    expect(() => parseStepSelection("abc")).toThrow(/Invalid step number/i);
+    expect(() => parseStepSelection("1-2-3")).toThrow(/Invalid step range/i);
+
+    expect(formatStepSelectionLabel([5])).toBe("Step 5");
+    expect(formatStepSelectionLabel([12, 13, 14, 15])).toBe("Steps 12–15");
+    expect(formatStepSelectionLabel([3, 12, 13, 14, 22])).toBe("Steps 3, 12–14, 22");
+  });
+
+  it("exports only selected steps for focused PR attachments, omitting unrelated tool output", () => {
+    const dir = makeTempDir();
+    const transcript = path.join(dir, "pr-excerpt.jsonl");
+    fs.writeFileSync(
+      transcript,
+      [
+        JSON.stringify({
+          role: "user",
+          timestamp: "2026-12-06T09:00:00Z",
+          content: "Fix failing database migration",
+        }),
+        JSON.stringify({
+          role: "tool",
+          timestamp: "2026-12-06T09:00:05Z",
+          tool_name: "list_dir",
+          content: "UNRELATED_EARLY_TOOL_NOISE_XYZ",
+        }),
+        JSON.stringify({
+          role: "assistant",
+          timestamp: "2026-12-06T09:00:10Z",
+          content: "Running failing migration check",
+        }),
+        JSON.stringify({
+          role: "tool",
+          timestamp: "2026-12-06T09:00:14Z",
+          tool_name: "run_sql",
+          is_error: true,
+          content: "CRITICAL_FAILURE_TRACE_12345: column user_id missing",
+        }),
+        JSON.stringify({
+          role: "assistant",
+          timestamp: "2026-12-06T09:00:30Z",
+          content: "UNRELATED_LATE_CLEANUP_OUTPUT_999",
+        }),
+      ].join("\n"),
+      "utf8"
+    );
+
+    const result = exportSessionReplay(transcript, {
+      dataDir: path.join(dir, "data"),
+      steps: "3-4",
+    });
+
+    expect(result.stepCount).toBe(2);
+    expect(result.totalSessionSteps).toBe(5);
+    expect(result.selectedSteps).toEqual([3, 4]);
+    expect(result.stepSelectionLabel).toBe("Steps 3–4");
+    expect(result.outputPath).toContain("-steps-3-4-replay.html");
+
+    const html = fs.readFileSync(result.outputPath, "utf8");
+    expect(html).toContain("EXCERPT · Steps 3–4");
+    expect(html).toContain("Focused PR excerpt:");
+    expect(html).toContain("Running failing migration check");
+    expect(html).toContain("CRITICAL_FAILURE_TRACE_12345");
+    expect(html).toContain('<span class="step-index">#03</span>');
+    expect(html).toContain('<span class="step-index">#04</span>');
+    expect(html).not.toContain('<span class="step-index">#01</span>');
+    expect(html).not.toContain('<span class="step-index">#02</span>');
+    expect(html).not.toContain("UNRELATED_EARLY_TOOL_NOISE_XYZ");
+    expect(html).not.toContain("UNRELATED_LATE_CLEANUP_OUTPUT_999");
   });
 });

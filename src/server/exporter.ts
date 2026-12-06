@@ -76,6 +76,177 @@ export function buildSessionSlug(title: string, id: string): string {
   return cleanTitle || shortId || "session";
 }
 
+/**
+ * Parses a human-friendly step range expression such as:
+ *   "12-20", "3,12-18,24", "10-", "-5"
+ * into a sorted, deduplicated list of 1-based step numbers.
+ */
+export function parseStepSelection(spec: string, maxStep?: number): number[] {
+  const trimmed = spec.trim();
+  if (!trimmed) return [];
+
+  const chosen = new Set<number>();
+  const parts = trimmed.split(",").map((p) => p.trim()).filter(Boolean);
+
+  for (const part of parts) {
+    if (part.includes("-")) {
+      const [rawStart, rawEnd, ...extra] = part.split("-").map((s) => s.trim());
+      if (extra.length > 0 || (!rawStart && !rawEnd)) {
+        throw new Error(`Invalid step range: "${part}". Use formats like "12-20" or "3,12-18".`);
+      }
+      const startNum = rawStart ? Number(rawStart) : 1;
+      const endNum = rawEnd ? Number(rawEnd) : maxStep ?? startNum;
+      if (
+        !Number.isInteger(startNum) ||
+        !Number.isInteger(endNum) ||
+        startNum < 1 ||
+        endNum < 1
+      ) {
+        throw new Error(`Invalid step range: "${part}". Step numbers must be positive integers.`);
+      }
+      const lo = Math.min(startNum, endNum);
+      const hi = maxStep ? Math.min(Math.max(startNum, endNum), maxStep) : Math.max(startNum, endNum);
+      for (let n = lo; n <= hi; n++) {
+        chosen.add(n);
+      }
+    } else {
+      const num = Number(part);
+      if (!Number.isInteger(num) || num < 1) {
+        throw new Error(`Invalid step number: "${part}". Step numbers must be positive integers.`);
+      }
+      if (!maxStep || num <= maxStep) {
+        chosen.add(num);
+      }
+    }
+  }
+
+  return Array.from(chosen).sort((a, b) => a - b);
+}
+
+/**
+ * Formats a sorted list of 1-based step indices into a compact human label,
+ * e.g. [3, 12, 13, 14, 15, 22] -> "Steps 3, 12–15, 22".
+ */
+export function formatStepSelectionLabel(stepNumbers: number[]): string {
+  const sorted = Array.from(new Set(stepNumbers.filter((n) => Number.isInteger(n) && n >= 1))).sort(
+    (a, b) => a - b
+  );
+  if (sorted.length === 0) return "";
+  if (sorted.length === 1) return `Step ${sorted[0]}`;
+
+  const ranges: string[] = [];
+  let start = sorted[0];
+  let prev = sorted[0];
+
+  for (let i = 1; i < sorted.length; i++) {
+    const curr = sorted[i];
+    if (curr === prev + 1) {
+      prev = curr;
+    } else {
+      ranges.push(start === prev ? `${start}` : `${start}–${prev}`);
+      start = curr;
+      prev = curr;
+    }
+  }
+  ranges.push(start === prev ? `${start}` : `${start}–${prev}`);
+  return `Steps ${ranges.join(", ")}`;
+}
+
+export interface StepSelectionOptions {
+  steps?: string;
+  selectedSteps?: number[];
+  fromStep?: number;
+  toStep?: number;
+}
+
+export function filterSessionByStepSelection(
+  inspected: InspectedSession,
+  selection?: StepSelectionOptions
+): {
+  session: InspectedSession;
+  selectedSteps?: number[];
+  selectionLabel?: string;
+  totalSessionSteps: number;
+} {
+  const totalSessionSteps = inspected.steps.length;
+  const hasSpec = Boolean(selection?.steps && selection.steps.trim());
+  const hasArray = Boolean(selection?.selectedSteps && selection.selectedSteps.length > 0);
+  const hasBounds =
+    typeof selection?.fromStep === "number" || typeof selection?.toStep === "number";
+
+  if (!hasSpec && !hasArray && !hasBounds) {
+    return { session: inspected, totalSessionSteps };
+  }
+
+  const maxStepIndex = inspected.steps.reduce((acc, s) => Math.max(acc, s.index), 0);
+  const allowed = new Set<number>();
+
+  if (hasSpec && selection?.steps) {
+    for (const n of parseStepSelection(selection.steps, maxStepIndex)) {
+      allowed.add(n);
+    }
+  }
+
+  if (hasArray && selection?.selectedSteps) {
+    for (const n of selection.selectedSteps) {
+      if (Number.isInteger(n) && n >= 1) allowed.add(n);
+    }
+  }
+
+  if (hasBounds) {
+    const lo = Math.max(1, selection?.fromStep ?? 1);
+    const hi = Math.max(lo, selection?.toStep ?? maxStepIndex);
+    for (let n = lo; n <= hi; n++) {
+      allowed.add(n);
+    }
+  }
+
+  const filteredSteps = inspected.steps.filter((st) => allowed.has(st.index));
+  if (filteredSteps.length === 0) {
+    throw new Error(
+      `No steps matched the requested selection (session has ${totalSessionSteps} step${totalSessionSteps === 1 ? "" : "s"}).`
+    );
+  }
+
+  const matchedIndices = filteredSteps.map((s) => s.index);
+  const selectionLabel = formatStepSelectionLabel(matchedIndices);
+
+  const filesSet = new Set<string>();
+  let toolCallCount = 0;
+  let errorCount = 0;
+  for (const st of filteredSteps) {
+    if (st.kind === "tool") toolCallCount += 1;
+    if (st.kind === "error" || st.isError) errorCount += 1;
+    for (const f of st.filesTouched ?? []) {
+      filesSet.add(f);
+    }
+  }
+
+  const firstOffset = filteredSteps[0].offsetSec;
+  const lastOffset = filteredSteps[filteredSteps.length - 1].offsetSec;
+  const durationSec = Math.max(0, lastOffset - firstOffset);
+
+  const excerptSession: InspectedSession = {
+    ...inspected,
+    steps: filteredSteps,
+    summary: {
+      ...inspected.summary,
+      stepCount: filteredSteps.length,
+      toolCallCount,
+      errorCount,
+      durationSec,
+      filesTouched: Array.from(filesSet),
+    },
+  };
+
+  return {
+    session: excerptSession,
+    selectedSteps: matchedIndices,
+    selectionLabel,
+    totalSessionSteps,
+  };
+}
+
 function formatRedactionBreakdown(r: RedactionCounts): string {
   const parts: string[] = [];
   if (r.apiKeys > 0) parts.push(`${r.apiKeys} API key${r.apiKeys === 1 ? "" : "s"}`);
@@ -196,7 +367,10 @@ function renderStepHtml(step: TimelineStep): string {
  */
 export function renderStandaloneReplayHtml(
   session: InspectedSession,
-  options?: { titleOverride?: string }
+  options?: {
+    titleOverride?: string;
+    excerptInfo?: { label: string; totalSessionSteps: number };
+  }
 ): string {
   const { summary, steps, redactions } = session;
   const rawTitle = options?.titleOverride?.trim()
@@ -234,9 +408,14 @@ export function renderStandaloneReplayHtml(
     `
       : "";
 
-  const truncatedNotice = session.truncatedSteps
-    ? `<div class="notice">Showing first ${steps.length.toLocaleString()} of ${session.totalStepsInFile.toLocaleString()} steps recorded in this transcript.</div>`
+  const excerptNotice = options?.excerptInfo
+    ? `<div class="notice excerpt-notice">Focused PR excerpt: showing <strong>${escapeHtml(options.excerptInfo.label)}</strong> (${steps.length.toLocaleString()} of ${options.excerptInfo.totalSessionSteps.toLocaleString()} steps). Unrelated tool output omitted.</div>`
     : "";
+
+  const truncatedNotice =
+    !options?.excerptInfo && session.truncatedSteps
+      ? `<div class="notice">Showing first ${steps.length.toLocaleString()} of ${session.totalStepsInFile.toLocaleString()} steps recorded in this transcript.</div>`
+      : "";
 
   return `<!doctype html>
 <html lang="en" data-theme="dark">
@@ -851,6 +1030,11 @@ export function renderStandaloneReplayHtml(
             <div class="kicker-row">
               <span>AGENT BLACKBOX · FLIGHT REPLAY</span>
               <span class="agent-pill">${safeAgent}</span>
+              ${
+                options?.excerptInfo
+                  ? `<span class="agent-pill">EXCERPT · ${escapeHtml(options.excerptInfo.label)}</span>`
+                  : ""
+              }
             </div>
             <h1>${safeTitle}</h1>
           </div>
@@ -915,6 +1099,7 @@ export function renderStandaloneReplayHtml(
       </div>
     </section>
 
+    ${excerptNotice}
     ${truncatedNotice}
 
     <section id="timeline" class="timeline" aria-label="Flight timeline">
@@ -1046,7 +1231,9 @@ export function renderStandaloneReplayHtml(
 `;
 }
 
-export interface ExportSessionReplayOptions extends SessionDiscoveryOptions {
+export interface ExportSessionReplayOptions
+  extends SessionDiscoveryOptions,
+    StepSelectionOptions {
   dataDir?: string;
   outputPath?: string;
   title?: string;
@@ -1065,7 +1252,7 @@ export function exportSessionReplay(
   sessionIdOrPath: string,
   opts?: ExportSessionReplayOptions
 ): ExportReplayResult {
-  const inspected = inspectSession(sessionIdOrPath, {
+  const fullInspected = inspectSession(sessionIdOrPath, {
     antigravityDir: opts?.antigravityDir,
     claudeDir: opts?.claudeDir,
     codexDir: opts?.codexDir,
@@ -1075,8 +1262,24 @@ export function exportSessionReplay(
     maxFieldChars: 24000,
   });
 
+  const {
+    session: inspected,
+    selectedSteps,
+    selectionLabel,
+    totalSessionSteps,
+  } = filterSessionByStepSelection(fullInspected, {
+    steps: opts?.steps,
+    selectedSteps: opts?.selectedSteps,
+    fromStep: opts?.fromStep,
+    toStep: opts?.toStep,
+  });
+
   const html = renderStandaloneReplayHtml(inspected, {
     titleOverride: opts?.title,
+    excerptInfo:
+      selectedSteps && selectionLabel
+        ? { label: selectionLabel, totalSessionSteps }
+        : undefined,
   });
 
   const replaysDir = getReplaysDir(opts?.dataDir);
@@ -1095,7 +1298,11 @@ export function exportSessionReplay(
       opts?.title?.trim() || inspected.summary.title,
       inspected.summary.id
     );
-    targetPath = path.join(replaysDir, `${slug}-replay.html`);
+    const suffix =
+      selectedSteps && selectedSteps.length > 0
+        ? `-steps-${selectedSteps[0]}-${selectedSteps[selectedSteps.length - 1]}-replay.html`
+        : "-replay.html";
+    targetPath = path.join(replaysDir, `${slug}${suffix}`);
   }
 
   fs.mkdirSync(path.dirname(targetPath), { recursive: true });
@@ -1112,6 +1319,9 @@ export function exportSessionReplay(
     displayPath: redactDisplayPath(targetPath),
     sizeBytes: stat.size,
     stepCount: inspected.steps.length,
+    totalSessionSteps,
+    selectedSteps,
+    stepSelectionLabel: selectionLabel,
     redactions: inspected.redactions,
     exportedAt: new Date().toISOString(),
   };

@@ -157,6 +157,27 @@ describe("Agent Blackbox MCP Server & MCP App Protocol E2E", () => {
       expect(savedHtml).toContain("Redaction Shield Active");
       expect(savedHtml).not.toContain("ghp_123456");
       expect(savedHtml).not.toContain("ops@example.com");
+
+      // 6. Verify focused PR excerpt export via `steps` range parameter
+      const excerptRes = await client.callTool({
+        name: "export_session_replay",
+        arguments: { sessionIdOrPath: sampleSessionId, steps: "2-3" },
+      });
+      expect(excerptRes.isError).toBeFalsy();
+      const excerpt = excerptRes.structuredContent as {
+        outputPath?: string;
+        stepCount?: number;
+        stepSelectionLabel?: string;
+        selectedSteps?: number[];
+      };
+      expect(excerpt.stepCount).toBe(2);
+      expect(excerpt.selectedSteps).toEqual([2, 3]);
+      expect(excerpt.stepSelectionLabel).toBe("Steps 2–3");
+      const excerptHtml = fs.readFileSync(excerpt.outputPath!, "utf8");
+      expect(excerptHtml).toContain("EXCERPT · Steps 2–3");
+      expect(excerptHtml).toContain('<span class="step-index">#02</span>');
+      expect(excerptHtml).toContain('<span class="step-index">#03</span>');
+      expect(excerptHtml).not.toContain('<span class="step-index">#01</span>');
     } finally {
       await client.close();
       fs.rmSync(tmpRoot, { recursive: true, force: true });
