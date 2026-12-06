@@ -147,7 +147,7 @@ export function createAgentBlackboxServer(options: CreateServerOptions): {
   const server = new McpServer(
     {
       name: "agent-blackbox",
-      version: "1.1.0",
+      version: "1.1.1",
     },
     {
       capabilities: {

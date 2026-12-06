@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  buildStepSelectionSlug,
   exportSessionReplay,
   escapeHtml,
   formatStepSelectionLabel,
@@ -106,6 +107,51 @@ describe("Standalone Interactive HTML Flight Replay Exporter", () => {
     expect(formatStepSelectionLabel([5])).toBe("Step 5");
     expect(formatStepSelectionLabel([12, 13, 14, 15])).toBe("Steps 12–15");
     expect(formatStepSelectionLabel([3, 12, 13, 14, 22])).toBe("Steps 3, 12–14, 22");
+
+    expect(buildStepSelectionSlug([5])).toBe("5");
+    expect(buildStepSelectionSlug([2, 4])).toBe("2_4");
+    expect(buildStepSelectionSlug([2, 3, 4])).toBe("2-4");
+    expect(buildStepSelectionSlug([3, 12, 13, 14, 22])).toBe("3_12-14_22");
+    // Very long disjoint selections get a deterministic hash suffix without colliding
+    const manyA = Array.from({ length: 20 }, (_, i) => i * 2 + 1);
+    const manyB = [...manyA.slice(0, -1), 99];
+    expect(buildStepSelectionSlug(manyA)).not.toBe(buildStepSelectionSlug(manyB));
+    expect(buildStepSelectionSlug(manyA).length).toBeLessThanOrEqual(36);
+  });
+
+  it("does not overwrite disjoint excerpt (2,4) when exporting contiguous range (2-4)", () => {
+    const dir = makeTempDir();
+    const dataDir = path.join(dir, "data");
+    const transcript = path.join(dir, "collision-check.jsonl");
+    fs.writeFileSync(
+      transcript,
+      [
+        JSON.stringify({ role: "user", timestamp: "2026-12-06T10:00:00Z", content: "STEP_ONE_MSG" }),
+        JSON.stringify({ role: "assistant", timestamp: "2026-12-06T10:00:05Z", content: "STEP_TWO_MSG" }),
+        JSON.stringify({ role: "tool", timestamp: "2026-12-06T10:00:10Z", tool_name: "bash", content: "STEP_THREE_MIDDLE_ONLY" }),
+        JSON.stringify({ role: "assistant", timestamp: "2026-12-06T10:00:15Z", content: "STEP_FOUR_MSG" }),
+      ].join("\n"),
+      "utf8"
+    );
+
+    const disjoint = exportSessionReplay(transcript, { dataDir, steps: "2,4" });
+    const contiguous = exportSessionReplay(transcript, { dataDir, steps: "2-4" });
+
+    expect(disjoint.outputPath).toContain("-steps-2_4-replay.html");
+    expect(contiguous.outputPath).toContain("-steps-2-4-replay.html");
+    expect(disjoint.outputPath).not.toBe(contiguous.outputPath);
+
+    // Both files survive intact on disk
+    const disjointHtml = fs.readFileSync(disjoint.outputPath, "utf8");
+    const contiguousHtml = fs.readFileSync(contiguous.outputPath, "utf8");
+
+    expect(disjointHtml).toContain("STEP_TWO_MSG");
+    expect(disjointHtml).toContain("STEP_FOUR_MSG");
+    expect(disjointHtml).not.toContain("STEP_THREE_MIDDLE_ONLY");
+
+    expect(contiguousHtml).toContain("STEP_TWO_MSG");
+    expect(contiguousHtml).toContain("STEP_THREE_MIDDLE_ONLY");
+    expect(contiguousHtml).toContain("STEP_FOUR_MSG");
   });
 
   it("exports only selected steps for focused PR attachments, omitting unrelated tool output", () => {

@@ -57,7 +57,7 @@ function parseCliFlags(argv: string[]): {
 function printHelp(): void {
   console.log(
     `
-agent-blackbox v1.1.0 — Flight recorder & redacted HTML replay exporter for AI coding agents
+agent-blackbox v1.1.1 — Flight recorder & redacted HTML replay exporter for AI coding agents
 
 Usage:
   agent-blackbox                                        Start MCP stdio server (default)
@@ -231,7 +231,7 @@ async function main(): Promise<void> {
     return;
   }
   if (flags.version) {
-    console.log("1.1.0");
+    console.log("1.1.1");
     return;
   }
 

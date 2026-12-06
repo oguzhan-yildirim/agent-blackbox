@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -150,6 +151,50 @@ export function formatStepSelectionLabel(stepNumbers: number[]): string {
   }
   ranges.push(start === prev ? `${start}` : `${start}–${prev}`);
   return `Steps ${ranges.join(", ")}`;
+}
+
+/**
+ * Encodes an exact sorted list of 1-based step indices into a collision-free
+ * filename slug where `-` denotes a contiguous range and `_` separates disjoint
+ * selections:
+ *   [5]               -> "5"
+ *   [2, 4]            -> "2_4"
+ *   [2, 3, 4]         -> "2-4"
+ *   [3, 12, 13, 14]   -> "3_12-14"
+ * Very long selections are truncated and suffixed with a short deterministic
+ * SHA-256 hash of the exact selection so distinct excerpts never collide.
+ */
+export function buildStepSelectionSlug(stepNumbers: number[]): string {
+  const sorted = Array.from(new Set(stepNumbers.filter((n) => Number.isInteger(n) && n >= 1))).sort(
+    (a, b) => a - b
+  );
+  if (sorted.length === 0) return "";
+
+  const segments: string[] = [];
+  let start = sorted[0];
+  let prev = sorted[0];
+  for (let i = 1; i < sorted.length; i++) {
+    const curr = sorted[i];
+    if (curr === prev + 1) {
+      prev = curr;
+    } else {
+      segments.push(start === prev ? `${start}` : `${start}-${prev}`);
+      start = curr;
+      prev = curr;
+    }
+  }
+  segments.push(start === prev ? `${start}` : `${start}-${prev}`);
+
+  const fullSlug = segments.join("_");
+  if (fullSlug.length <= 36) return fullSlug;
+
+  const digest = crypto
+    .createHash("sha256")
+    .update(sorted.join(","))
+    .digest("hex")
+    .slice(0, 6);
+  const clipped = fullSlug.slice(0, 28).replace(/[_-]+$/, "");
+  return `${clipped}_${digest}`;
 }
 
 export interface StepSelectionOptions {
@@ -1300,7 +1345,7 @@ export function exportSessionReplay(
     );
     const suffix =
       selectedSteps && selectedSteps.length > 0
-        ? `-steps-${selectedSteps[0]}-${selectedSteps[selectedSteps.length - 1]}-replay.html`
+        ? `-steps-${buildStepSelectionSlug(selectedSteps)}-replay.html`
         : "-replay.html";
     targetPath = path.join(replaysDir, `${slug}${suffix}`);
   }

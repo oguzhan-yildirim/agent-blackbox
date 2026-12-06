@@ -1,7 +1,7 @@
 {
   "name": "agent-blackbox",
   "displayName": "Agent Blackbox",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Flight recorder for AI coding agents — discover local Antigravity, Claude Code, and Codex sessions, automatically redact secrets and PII, inspect timelines, and export standalone shareable HTML replays.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
