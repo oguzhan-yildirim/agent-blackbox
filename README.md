@@ -10,10 +10,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/oguzhan-yildirim/agent-blackbox/actions"><img src="https://img.shields.io/badge/CI-passing-22c55e?style=flat-square" alt="CI Status" /></a>
+  <a href="https://github.com/oguzhan-yildirim/agent-blackbox/actions/workflows/ci.yml"><img src="https://github.com/oguzhan-yildirim/agent-blackbox/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/oguzhan-yildirim/agent-blackbox/releases"><img src="https://img.shields.io/github/v/release/oguzhan-yildirim/agent-blackbox?style=flat-square&color=f97316" alt="Latest Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-f97316?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/MCP_App-SEP--1865-f59e0b?style=flat-square" alt="MCP App" />
   <img src="https://img.shields.io/badge/Node-%3E%3D20-34d399?style=flat-square" alt="Node 20+" />
+</p>
+
+<p align="center">
+  <img src="assets/preview.svg" alt="Agent Blackbox Redacted Timeline and Selected Step HTML Replay Preview" width="880" />
 </p>
 
 ---

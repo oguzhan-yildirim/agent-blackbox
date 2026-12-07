@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 320" width="920" height="320" role="img" aria-label="Agent Blackbox Redacted Timeline and Selected Step HTML Replay Preview">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0f17"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+  </defs>
+  <rect width="920" height="320" rx="16" fill="url(#bg)" stroke="#1f2937" stroke-width="1.5"/>
+  <circle cx="26" cy="24" r="5" fill="#ef4444" opacity="0.85"/>
+  <circle cx="44" cy="24" r="5" fill="#f59e0b" opacity="0.85"/>
+  <circle cx="62" cy="24" r="5" fill="#22c55e" opacity="0.85"/>
+  <text x="86" y="28" fill="#9ca3af" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">agent-blackbox export session_8f2a --steps=12-15,18 --out=pr-trace.html</text>
+  <rect x="756" y="13" width="144" height="22" rx="11" fill="#2b170b" stroke="#f97316" stroke-width="1"/>
+  <text x="828" y="28" text-anchor="middle" fill="#fdba74" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">v1.1.1 · REDACTED</text>
+  <line x1="0" y1="44" x2="920" y2="44" stroke="#1f2937" stroke-width="1"/>
+
+  <rect x="20" y="58" width="510" height="242" rx="10" fill="#0f172a" stroke="#1e293b"/>
+  <text x="36" y="82" fill="#e2e8f0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="700">Interactive Flight Timeline (Shift-Click Range · Around Errors ±2)</text>
+
+  <rect x="36" y="96" width="478" height="40" rx="6" fill="#131e33" stroke="#f97316" stroke-width="1"/>
+  <text x="48" y="120" fill="#fdba74" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">[✓] #12  TOOL  run_command  npm test</text>
+  <text x="502" y="120" text-anchor="end" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">SELECTED · 420ms</text>
+
+  <rect x="36" y="144" width="478" height="44" rx="6" fill="#231217" stroke="#ef4444" stroke-width="1"/>
+  <text x="48" y="164" fill="#fca5a5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">[✓] #13  ERROR  AssertionError: expected 200 got 401</text>
+  <text x="48" y="180" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">Auth header scrubbed → Bearer [REDACTED_TOKEN]</text>
+
+  <rect x="36" y="196" width="478" height="40" rx="6" fill="#131e33" stroke="#f97316" stroke-width="1"/>
+  <text x="48" y="220" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">[✓] #14  EDIT  src/auth/refresh.ts (+14/-3)</text>
+  <text x="502" y="220" text-anchor="end" fill="#fbbf24" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">SELECTED · 18ms</text>
+
+  <rect x="36" y="244" width="478" height="40" rx="6" fill="#0f211c" stroke="#14532d"/>
+  <text x="48" y="268" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">[✓] #15  TOOL  run_command  npm test  →  13/13 PASSED</text>
+
+  <rect x="546" y="58" width="354" height="242" rx="10" fill="#0f172a" stroke="#1e293b"/>
+  <text x="562" y="82" fill="#e2e8f0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="700">Deterministic Redactor &amp; HTML Export</text>
+
+  <rect x="562" y="98" width="322" height="86" rx="8" fill="#0b1120" stroke="#1e293b"/>
+  <text x="574" y="119" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">✓ 14 secrets &amp; PII items scrubbed</text>
+  <text x="574" y="139" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• API keys, JWTs, Bearer &amp; Slack tokens</text>
+  <text x="574" y="156" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• Local user home paths &amp; emails</text>
+  <text x="574" y="173" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">• XSS-safe standalone single-file HTML</text>
+
+  <rect x="562" y="198" width="322" height="86" rx="8" fill="#131e33" stroke="#334155"/>
+  <text x="574" y="219" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Collision-Free Excerpt Filenames</text>
+  <text x="574" y="241" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">steps 2,4   →  ...-steps-2_4-replay.html</text>
+  <text x="574" y="259" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">steps 2-4   →  ...-steps-2-4-replay.html</text>
+  <text x="574" y="275" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">Indexes Antigravity · Claude Code · Codex</text>
+</svg>
