@@ -34,3 +34,6 @@ jobs:
 
       - name: Run unit & MCP protocol tests
         run: npm test
+
+      - name: Verify npm package tarball
+        run: npm run pack:check
