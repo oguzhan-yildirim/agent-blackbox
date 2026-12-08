@@ -1,16 +1,16 @@
 {
-  "name": "agent-blackbox",
+  "name": "@oguzhan-yildirim/agent-blackbox",
   "version": "1.1.1",
-  "description": "Flight recorder for AI coding agents \u2014 auto-discover Antigravity, Claude Code, and Codex sessions, scrub secrets & PII automatically, inspect interactive timelines, and export standalone shareable HTML replays.",
+  "description": "Flight recorder for AI coding agents — auto-discover Antigravity, Claude Code, and Codex sessions, scrub secrets & PII automatically, inspect interactive timelines, and export standalone shareable HTML replays.",
   "type": "module",
   "license": "MIT",
   "author": {
-    "name": "O\u011fuzhan Y\u0131ld\u0131r\u0131m",
+    "name": "Oğuzhan Yıldırım",
     "url": "https://github.com/oguzhan-yildirim"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/oguzhan-yildirim/agent-blackbox.git"
+    "url": "git+https://github.com/oguzhan-yildirim/agent-blackbox.git"
   },
   "homepage": "https://github.com/oguzhan-yildirim/agent-blackbox#readme",
   "bugs": {
@@ -32,7 +32,7 @@
     "html-export"
   ],
   "bin": {
-    "agent-blackbox": "./dist/server.js"
+    "agent-blackbox": "dist/server.js"
   },
   "files": [
     "dist",
@@ -80,5 +80,9 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/sponsors/oguzhan-yildirim"
   }
 }
