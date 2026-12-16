@@ -4,6 +4,12 @@ All notable changes to **Agent Blackbox** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-16
+
+### Security & Quality
+- **Default-deny `app_*` UI bridge gating:** Internal UI bridge tools (`app_list_sessions`, `app_inspect_session`, `app_export_replay`) are now disabled by default unless the client advertises the MCP Apps extension (`io.modelcontextprotocol/ui`), identifies as a known MCP App host (`antigravity` or `agent-blackbox`), or sets `AGENT_BLACKBOX_FORCE_APP_TOOLS=1`. Headless and terminal MCP clients now see only the 4 public tools.
+- **Glama TDQS schema & annotation polish:** Added crisp titles, non-overlapping tool descriptions with sibling-tool routing guidance, detailed Zod parameter descriptions (formats, defaults, constraints), and accurate MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) across all tools.
+
 ## [1.1.1] - 2026-12-06
 
 ### Fixed

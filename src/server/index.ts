@@ -8,7 +8,7 @@ import {
   formatDuration,
   formatOffset,
 } from "./exporter.js";
-import { createAgentBlackboxServer } from "./mcp-server.js";
+import { createAgentBlackboxServer, VERSION } from "./mcp-server.js";
 import { inspectSession, listSessions } from "./sessions.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -57,7 +57,7 @@ function parseCliFlags(argv: string[]): {
 function printHelp(): void {
   console.log(
     `
-agent-blackbox v1.1.1 — Flight recorder & redacted HTML replay exporter for AI coding agents
+agent-blackbox v${VERSION} — Flight recorder & redacted HTML replay exporter for AI coding agents
 
 Usage:
   agent-blackbox                                        Start MCP stdio server (default)
@@ -231,7 +231,7 @@ async function main(): Promise<void> {
     return;
   }
   if (flags.version) {
-    console.log("1.1.1");
+    console.log(VERSION);
     return;
   }
 

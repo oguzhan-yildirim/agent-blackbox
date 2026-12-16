@@ -6,7 +6,7 @@ Security fixes are applied to the latest released minor version of **Agent Black
 
 | Version | Supported |
 | :--- | :---: |
-| `1.1.1` (latest) | ✅ |
+| `1.1.2` (latest) | ✅ |
 
 ## Security Posture
 

@@ -91,7 +91,7 @@ export const AppView: React.FC = () => {
   }, []);
 
   const { app, isConnected, error: connectError } = useApp({
-    appInfo: { name: "Agent Blackbox", version: "1.1.0" },
+    appInfo: { name: "Agent Blackbox", version: "1.1.2" },
     capabilities: {},
     onAppCreated: (createdApp) => {
       createdApp.ontoolinput = (params) => {
