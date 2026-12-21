@@ -15,11 +15,10 @@
   <a href="https://www.npmjs.com/package/@oguzhan-yildirim/agent-blackbox"><img src="https://img.shields.io/npm/v/@oguzhan-yildirim/agent-blackbox?style=flat-square&color=cb3837&label=npm" alt="npm" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-f97316?style=flat-square" alt="MIT License" /></a>
   <a href="https://glama.ai/mcp/servers/oguzhan-yildirim/agent-blackbox"><img src="https://glama.ai/mcp/servers/oguzhan-yildirim/agent-blackbox/badges/score.svg" alt="Agent Blackbox on Glama" /></a>
+  <a href="https://www.tensorblock.co/mcp/servers/github-oguzhan-yildirim-agent-blackbox-d4340173"><img src="https://mcp-index.tensorblock.co/v1/servers/github-oguzhan-yildirim-agent-blackbox-d4340173/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
   <img src="https://img.shields.io/badge/MCP_App-SEP--1865-f59e0b?style=flat-square" alt="MCP App" />
   <img src="https://img.shields.io/badge/Node-%3E%3D20-34d399?style=flat-square" alt="Node 20+" />
 </p>
-
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-oguzhan-yildirim-agent-blackbox-d4340173/badge.svg)](https://www.tensorblock.co/mcp/servers/github-oguzhan-yildirim-agent-blackbox-d4340173)
 
 <p align="center">
   <img src="assets/preview.svg" alt="Agent Blackbox Redacted Timeline and Selected Step HTML Replay Preview" width="880" />
