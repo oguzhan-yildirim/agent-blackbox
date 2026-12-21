@@ -19,6 +19,8 @@
   <img src="https://img.shields.io/badge/Node-%3E%3D20-34d399?style=flat-square" alt="Node 20+" />
 </p>
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-oguzhan-yildirim-agent-blackbox-d4340173/badge.svg)](https://www.tensorblock.co/mcp/servers/github-oguzhan-yildirim-agent-blackbox-d4340173)
+
 <p align="center">
   <img src="assets/preview.svg" alt="Agent Blackbox Redacted Timeline and Selected Step HTML Replay Preview" width="880" />
 </p>
